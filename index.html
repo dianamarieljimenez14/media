@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Cuaderno de Prompts - Herramienta de administración de prompts con operaciones ABM conectada a Google Sheets">
+  <title>Cuaderno de Prompts | Administrador</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📓</text></svg>">
+</head>
+<body>
+
+  <!-- Sidebar Mobile Toggle -->
+  <button class="sidebar-toggle-btn" id="sidebarToggleBtn" aria-label="Abrir menú lateral">
+    ☰
+  </button>
+
+  <!-- Sidebar Overlay (mobile) -->
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <div class="app-layout">
+    <!-- ===== SIDEBAR ===== -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo">
+          <div class="sidebar-logo-icon">📓</div>
+          <div class="sidebar-logo-text">
+            <h1>Cuaderno de Prompts</h1>
+            <span>Administrador</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar Search -->
+      <div class="sidebar-search">
+        <div class="search-input-wrapper">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="sidebarSearchInput" placeholder="Buscar prompts..." aria-label="Buscar prompts">
+        </div>
+      </div>
+
+      <!-- Category Filter -->
+      <div class="sidebar-section-title">Categorías</div>
+      <ul class="category-list" id="categoryList">
+        <li class="category-item active" data-category="all">
+          <div class="category-item-left">
+            <span class="category-dot"></span>
+            <span>Todas</span>
+          </div>
+          <span class="category-count" id="countAll">0</span>
+        </li>
+        <!-- Dynamic categories will be inserted here -->
+      </ul>
+
+      <!-- Sidebar Footer: Theme Toggle -->
+      <div class="sidebar-footer">
+        <div class="theme-toggle-wrapper">
+          <span class="theme-toggle-label">
+            <span class="theme-icons">☀️</span>
+            Modo Oscuro
+          </span>
+          <label class="theme-toggle" id="themeToggle">
+            <input type="checkbox" id="themeCheckbox" aria-label="Alternar modo oscuro">
+            <span class="theme-toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <main class="main-content">
+      <!-- Top Bar -->
+      <div class="top-bar animate-fade-in">
+        <div class="top-bar-left">
+          <h2>Mis Prompts</h2>
+          <p>Gestiona tu biblioteca de prompts de forma eficiente</p>
+        </div>
+        <div class="top-bar-right">
+          <button class="btn btn-primary" id="btnNewPrompt">
+            <span>＋</span>
+            Nuevo Prompt
+          </button>
+        </div>
+      </div>
+
+      <!-- Stats Row -->
+      <div class="stats-row animate-slide-up">
+        <div class="stat-card">
+          <div class="stat-icon purple">📝</div>
+          <div class="stat-info">
+            <h3 id="statTotalPrompts">0</h3>
+            <p>Total Prompts</p>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon green">📂</div>
+          <div class="stat-info">
+            <h3 id="statTotalCategories">0</h3>
+            <p>Categorías</p>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon blue">🕐</div>
+          <div class="stat-info">
+            <h3 id="statLastUpdated">—</h3>
+            <p>Última Actualización</p>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon orange">⭐</div>
+          <div class="stat-info">
+            <h3 id="statWithExamples">0</h3>
+            <p>Con Ejemplos</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Table Card -->
+      <div class="table-card animate-slide-up">
+        <div class="table-header">
+          <div class="table-header-left">
+            <h3>Biblioteca de Prompts</h3>
+            <span class="table-record-count" id="tableRecordCount">0 registros</span>
+          </div>
+          <div class="table-header-right">
+            <div class="table-search">
+              <span class="search-icon">🔍</span>
+              <input type="text" id="tableSearchInput" placeholder="Buscar en tabla..." aria-label="Buscar en tabla">
+            </div>
+            <button class="btn btn-secondary btn-sm" id="btnRefresh" title="Recargar datos">
+              🔄 Recargar
+            </button>
+          </div>
+        </div>
+
+        <div class="table-wrapper">
+          <table id="promptsTable">
+            <thead>
+              <tr>
+                <th>Categoría</th>
+                <th>Nombre Prompt</th>
+                <th>Prompt</th>
+                <th>Ejemplos</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="promptsTableBody">
+              <!-- Dynamic content -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Loading State -->
+        <div class="loading-state" id="loadingState" style="display: none;">
+          <div class="spinner"></div>
+          <p>Cargando prompts...</p>
+        </div>
+
+        <!-- Empty State -->
+        <div class="empty-state" id="emptyState" style="display: none;">
+          <div class="empty-state-icon">📭</div>
+          <h3>No hay prompts todavía</h3>
+          <p>Comienza agregando tu primer prompt a la biblioteca</p>
+          <button class="btn btn-primary" id="btnNewPromptEmpty">
+            <span>＋</span>
+            Crear Primer Prompt
+          </button>
+        </div>
+
+        <!-- No Results State -->
+        <div class="empty-state" id="noResultsState" style="display: none;">
+          <div class="empty-state-icon">🔍</div>
+          <h3>Sin resultados</h3>
+          <p>No se encontraron prompts que coincidan con tu búsqueda</p>
+        </div>
+
+        <!-- Table Footer -->
+        <div class="table-footer" id="tableFooter">
+          <span id="tableFooterInfo">Mostrando 0 de 0 prompts</span>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ===== MODAL: Create / Edit Prompt ===== -->
+  <div class="modal-overlay" id="promptModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle">Nuevo Prompt</h3>
+        <button class="modal-close-btn" id="modalCloseBtn" aria-label="Cerrar modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="promptForm" autocomplete="off">
+          <input type="hidden" id="promptId">
+
+          <div class="form-group">
+            <label for="promptCategory">Categoría <span class="required">*</span></label>
+            <div class="category-input-wrapper">
+              <input type="text" id="promptCategory" list="categorySuggestions"
+                     placeholder="Ej: Marketing, Código, Creatividad..." required>
+              <datalist id="categorySuggestions"></datalist>
+            </div>
+            <span class="form-hint">Escribe una nueva o selecciona una existente</span>
+          </div>
+
+          <div class="form-group">
+            <label for="promptName">Nombre del Prompt <span class="required">*</span></label>
+            <input type="text" id="promptName" placeholder="Ej: Generador de emails de ventas" required>
+          </div>
+
+          <div class="form-group">
+            <label for="promptContent">Prompt <span class="required">*</span></label>
+            <textarea id="promptContent" rows="5" placeholder="Escribe el contenido del prompt aquí..." required></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="promptExamples">Ejemplos</label>
+            <textarea id="promptExamples" rows="4" placeholder="Agrega ejemplos de uso del prompt (opcional)"></textarea>
+            <span class="form-hint">Incluye ejemplos de entrada y salida esperada</span>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="modalCancelBtn">Cancelar</button>
+        <button class="btn btn-primary" id="modalSaveBtn">
+          <span>💾</span>
+          Guardar Prompt
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MODAL: Confirm Delete ===== -->
+  <div class="modal-overlay confirm-modal" id="confirmModal">
+    <div class="modal">
+      <div class="modal-body" style="padding-top: 32px;">
+        <div class="confirm-icon">🗑️</div>
+        <h4>¿Eliminar este prompt?</h4>
+        <p id="confirmMessage">Esta acción no se puede deshacer. El prompt será eliminado permanentemente de tu biblioteca.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="confirmCancelBtn">Cancelar</button>
+        <button class="btn btn-danger" id="confirmDeleteBtn">
+          <span>🗑️</span>
+          Eliminar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MODAL: View Prompt ===== -->
+  <div class="modal-overlay view-modal" id="viewModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="viewModalTitle">Detalle del Prompt</h3>
+        <button class="modal-close-btn" id="viewModalCloseBtn" aria-label="Cerrar modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="prompt-detail-section">
+          <div class="prompt-detail-label">Categoría</div>
+          <div class="prompt-detail-content" id="viewCategory"></div>
+        </div>
+        <div class="prompt-detail-section">
+          <div class="prompt-detail-label">Nombre del Prompt</div>
+          <div class="prompt-detail-content" id="viewName"></div>
+        </div>
+        <div class="prompt-detail-section">
+          <div class="prompt-detail-label">Prompt</div>
+          <div class="prompt-detail-content" id="viewPrompt"></div>
+        </div>
+        <div class="prompt-detail-section" id="viewExamplesSection">
+          <div class="prompt-detail-label">Ejemplos</div>
+          <div class="prompt-detail-content" id="viewExamples"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="viewModalEditBtn">
+          <span>✏️</span>
+          Editar
+        </button>
+        <button class="btn btn-secondary" id="viewModalCloseFooterBtn">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== TOAST CONTAINER ===== -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
